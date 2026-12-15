@@ -2,11 +2,11 @@
 
 ## Project
 
-Build a personal, local dashboard for exploring Copilot CLI usage during sessions and over time. Support Windows and macOS from the first release, with independent installations and no shared backend.
+Build a personal, local dashboard for exploring Copilot CLI usage during sessions and over time. The first release is Windows-only, with an independent local installation and no shared backend. Defer macOS until its capture, configuration, packaging and validation work is complete.
 
 Use TypeScript for the collector, local API and browser UI, and SQLite for local storage. The UI framework, charting library, telemetry transport, runtime and packaging approach are not yet selected. Do not assume a choice or install dependencies without a task that requires them.
 
-Before implementing capture-dependent features, validate the relevant Copilot CLI interfaces and versions on both supported platforms. Record supported fields, sanitized fixtures, accounting rules and limitations. If a required capability is unavailable, surface the gap rather than inventing a substitute.
+Before implementing capture-dependent features for the first release, validate the relevant Copilot CLI interfaces and version on Windows. Record supported fields, sanitized fixtures, accounting rules and limitations. Validate macOS separately before enabling macOS support. If a required capability is unavailable, surface the gap rather than inventing a substitute.
 
 ## Working style
 
@@ -43,6 +43,6 @@ Before implementing capture-dependent features, validate the relevant Copilot CL
 
 ## Verification
 
-Add focused tests for observable behavior, not implementation details. For ingestion and analytics, cover the relevant accounting, missing-data, time-boundary, comparison and recovery cases. Validate platform-specific startup, packaging and configuration behavior on both Windows and macOS when those areas change.
+Add focused tests for observable behavior, not implementation details. For ingestion and analytics, cover the relevant accounting, missing-data, time-boundary, comparison and recovery cases. Validate Windows startup, packaging and configuration for the first release; validate macOS separately before enabling that platform.
 
 Historical import is best effort and must not block new-session capture. Keep unsupported features and data gaps visible rather than presenting estimates as reported values.

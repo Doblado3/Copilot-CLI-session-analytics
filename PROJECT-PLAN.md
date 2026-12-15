@@ -20,7 +20,7 @@ Comparisons describe resource use, not productivity or quality. Sessions can rep
 | Area | Decision |
 | --- | --- |
 | Audience | One user, with an independent installation on each laptop |
-| Platforms | Windows and macOS in the first release |
+| Platforms | Windows in the first release; macOS deferred until a separate validation and packaging phase |
 | Interface | Local browser dashboard |
 | Storage | Local SQLite database |
 | Collection | Background collection, independent of the browser |
@@ -35,11 +35,13 @@ Comparisons describe resource use, not productivity or quality. Sessions can rep
 
 No synchronization, hosted service, account/profile filtering, Linux packaging or native desktop interface is required. Installations do not share their databases.
 
+The first release is Windows-only. Treat macOS as deferred work, not as supported or release-ready, until its capture, configuration, packaging and validation work is complete.
+
 SQLite is preferred over a local PostgreSQL server because this is a single-user application with local collection and modest concurrency. It provides transactions and queries without a separate service to install or maintain.
 
 ## Data sources and feasibility
 
-The capability descriptions below are based on Copilot CLI 1.0.126 documentation. Revalidate them against supported versions before implementation. Documentation does not establish that every field is available per session, on both platforms, or without additional configuration.
+The capability descriptions below are based on Copilot CLI documentation. Revalidate them against the supported Windows version before implementation. Documentation does not establish that every field is available per session or without additional configuration. Repeat feasibility checks on macOS before enabling macOS support.
 
 | Source | Potential use | Verify first |
 | --- | --- | --- |
@@ -153,7 +155,7 @@ Project labels, tool names and annotation text can themselves be sensitive. Stor
 
 ### 0. Validate capture feasibility
 
-Run controlled sessions on Windows and macOS. Verify session identity, completion and resume behavior; timestamps; model and tool attribution; token and credit semantics; duration and line counters; context callbacks; historical metadata; and applicable telemetry policy.
+For the Windows first release, run controlled sessions on Windows. Verify session identity, completion and resume behavior; timestamps; model and tool attribution; token and credit semantics; duration and line counters; context callbacks; historical metadata; and applicable telemetry policy.
 
 Produce a supported-field matrix, sanitized metadata fixtures, accounting rules and an explicit list of gaps. If a must-have is unavailable, make a product decision rather than inventing data.
 
@@ -171,7 +173,11 @@ Implement verified summaries, 30-day detail pruning, late-arrival handling and b
 
 ### 4. Package and validate
 
-Test installation, per-user startup, pause/resume, sleep/wake, restart and uninstall on both platforms. Validate data growth, collection overhead, compatibility and local-only network behavior.
+Package and validate the Windows first release: per-user installation, sign-in startup, pause/resume, sleep/wake, restart and uninstall. Measure data growth and collection overhead, check compatibility and verify local-only network behavior.
+
+### 5. Deferred macOS support
+
+When macOS access is available, repeat capture feasibility for telemetry, status-line input and historical metadata. Revisit platform-specific setup and configuration coexistence, implement per-user macOS packaging, then run cross-platform validation before claiming macOS support.
 
 ## Acceptance criteria
 
@@ -184,12 +190,13 @@ Test installation, per-user startup, pause/resume, sleep/wake, restart and unins
 - Recent context samples show their observation times and capacity. Older summaries do not imply a reconstructed timeline.
 - Repeated historical imports and collector restarts do not change totals for the same observations.
 - Summaries and checkpoints are verified before pruning; interrupted aggregation or retention failures do not silently lose data.
-- Closing the browser does not stop capture. Pause, collection gaps, stale sources and unsupported versions are visible.
+- Closing the browser does not stop Windows capture. Pause, collection gaps, stale sources and unsupported versions are visible.
 - Existing configuration is preserved or a compatibility decision is requested. No prohibited content is retained or logged, and listeners are loopback-only.
+- macOS is not advertised as supported until its feasibility, configuration, packaging and cross-platform validation are complete.
 
 ## Documentation basis
 
-Revalidate these Copilot CLI documentation entries during milestone 0:
+Revalidate these Copilot CLI documentation entries for the Windows first release during milestone 0. Repeat the checks against a supported macOS version before enabling macOS support:
 
 - `topic:monitoring`: activation, exported traces and metrics, edited-line counters and content capture.
 - `setting:statusLine.command`: structured status input.
