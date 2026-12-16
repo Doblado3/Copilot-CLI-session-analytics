@@ -1,6 +1,6 @@
 <!--
 Título: descripción breve del cambio (#AIDA-XXXX)
-Rama base: develop
+Rama base: main
 -->
 
 Tamaño: indica cuántos ficheros y qué partes toca el PR, y el orden de lectura recomendado para revisarlo.

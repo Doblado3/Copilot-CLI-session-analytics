@@ -8,7 +8,7 @@ Run this workflow only after the user explicitly says the work is finished and t
 2. Read the issue with `gh issue view <number>` and check its open blockers. If the issue is closed or still blocked, ask before submitting.
 3. Use `feature/issue-<number>` for feature work and `hotfix/issue-<number>` for production fixes. If the branch type is unclear, ask the user.
 4. Inspect the current branch and worktree before switching. Reuse an existing branch for this issue. Preserve unrelated work and stage only files belonging to this issue; ask if changes cannot be safely separated.
-5. Follow Gitflow: feature branches start from and target `develop`; hotfix branches start from and target `main`. Check the remote branches before creating a branch. If a required base branch is missing or the PR template conflicts with Gitflow, ask the user rather than silently changing the target.
+5. Follow Gitflow: feature branches start from and target `main`; hotfix branches start from and target `main`. Check the remote branches before creating a branch. If a required base branch is missing or the PR template conflicts with Gitflow, ask the user rather than silently changing the target.
 
 ## Validate, commit and push
 
