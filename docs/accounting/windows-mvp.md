@@ -30,6 +30,26 @@ The table selects **one path per metric and scope**. OTel sources below require 
 
 OTel counter and histogram metrics and usage-file totals can cover the same activity as spans. They are not additional usage. The usage file's `modelMetrics`, `agentMetrics` and session totals can also overlap each other; a parent aggregate and its breakdown are different views, not independent amounts. Account-wide plan and quota figures are not session usage. Context occupancy is a sampled state, not a consumption counter; its capture decisions belong to [#5](https://github.com/Doblado3/Copilot-CLI-session-analytics/issues/5).
 
+## Windows context occupancy and historical metadata
+
+These are the Windows MVP decisions for [#5](https://github.com/Doblado3/Copilot-CLI-session-analytics/issues/5), based on the Copilot CLI 1.0.127 tests on Windows 11 Enterprise 10.0.26100 (build 26100). See the [status-line findings](../research/issue-2-status-line.md) and [historical metadata findings](../research/issue-3-historical-metadata.md). Revalidate independently before enabling macOS.
+
+### Context occupancy
+
+- Capture context occupancy from the structured status-line callback using its default event-driven cadence. Do not configure timed refresh in the MVP. The observed callbacks were irregular and are not a delivery guarantee.
+- Store each valid sample with its UTC observation time and reported context capacity. Keep occupancy as a sampled state; do not reconstruct missing samples, infer consumption rates, or infer session completion or inactivity from a callback.
+- Mark the last valid sample stale when it is more than 15 minutes old. This is a product freshness threshold, not a Copilot CLI guarantee. Continue to show its observation time; staleness does not turn the sample into zero or erase it.
+- Missing or invalid occupancy or capacity is unknown. Do not derive occupancy from cumulative token totals or substitute a value from another source. If callbacks are unavailable or policy prevents their use, expose the gap.
+- Preserve any existing `statusLine.command`. Do not replace an existing customization; if it cannot safely coexist, leave context capture unavailable until the user explicitly decides how to proceed. The tested empty profile does not establish compatibility with managed settings.
+
+### Historical metadata
+
+- Historical import may use only `copilot sessions list --local --json`, as a best-effort operation independent of new-session capture.
+- Persist only the allowlisted `source`, `resumeId`, `createdAt` and `modifiedAt` fields needed for local identity and inventory. Do not import session names, paths, repository or branch labels by default, and never read conversation content or scrape terminal output to recover metadata.
+- The local listing is limited to 100 results per request, with no documented pagination. Request no more than 100; when the result reaches that cap, report coverage as potentially incomplete rather than assuming the listing is exhaustive.
+- The listing provides no reliable completion state, end time, model attribution, token totals or credit totals. Treat those fields as unknown; do not infer usage dates or completion from creation or modification timestamps. Imported records therefore do not contribute to completed-session usage totals or comparisons.
+- Re-imports must be idempotent. Import failures or uncertain coverage remain visible and must not block capture of new sessions.
+
 ## Source election and reconciliation
 
 1. For each metric, scope and covered interval, retain the path above as authoritative when its validation gates are met. Record provenance and coverage; do not sum an overlapping OTel span, histogram, counter, shutdown event or usage export. Compare overlapping sources only when their metric, unit, identity, scope and interval are known to be equivalent. A mismatch is a visible reconciliation gap, not permission to choose the larger number.
