@@ -1,0 +1,3 @@
+# Use a modular local backend
+
+Use a modular TypeScript backend with domain-focused accounting and narrowly defined adapters, rather than separate services or a full DDD framework: the application is local and single-user, but its accounting and privacy rules need to remain testable independently of telemetry, storage and HTTP. Start with one local backend process for collection and the API, independent of the browser; separate processes only when a validated need justifies their coordination and operational cost. The [architecture guide](../architecture.md) records the implementation constraints and leaves runtime and library choices open.

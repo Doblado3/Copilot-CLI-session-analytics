@@ -119,6 +119,8 @@ Copilot CLI structured sources
 
 Use TypeScript for the collector, API and browser application. Select the UI framework, charting library, telemetry transport and packaging approach after capture feasibility is established. Use a cross-platform runtime packaged or checked by the installer.
 
+Follow the [implementation architecture](docs/architecture.md) and [modular-backend decision](docs/adr/0001-modular-local-backend.md), including the issue 6 verification checklist.
+
 Keep the data model focused on:
 
 - Source versions, stream checkpoints and collection health.
