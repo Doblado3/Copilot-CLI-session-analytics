@@ -76,6 +76,8 @@ Record source, units, scope, observation time and completeness. Distinguish repo
 
 Do not add cache counts to input tokens or reasoning tokens to output tokens. Cumulative input traffic is not context-window occupancy. Auto mode does not establish which model handled each call.
 
+The Windows first-release source elections, reconciliation and completeness rules are specified in [Windows MVP accounting rules](docs/accounting/windows-mvp.md).
+
 Context occupancy is a sampled state, not cumulative consumption. Retain the observed capacity with the percentage and token count. Compaction or a model change can change the value or capacity. Do not infer missing samples, claim irregular samples form a time-weighted average, or rate an occupancy percentage as universally good or bad.
 
 Editing-tool counters do not necessarily include shell edits, surviving unique lines or all changes in a repository. Summed model or tool durations are not elapsed wall-clock time when work overlaps. The application does not measure human working time.
