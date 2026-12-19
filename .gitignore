@@ -37,3 +37,7 @@ build/
 # Temporary files
 *.tmp
 *.temp
+
+# Copilot CLI automation files
+.copilot-personal-gh
+start-copilot-analytics.ps1
