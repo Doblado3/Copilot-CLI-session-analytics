@@ -1,0 +1,32 @@
+{
+  "name": "copilot-cli-session-analytics",
+  "version": "1.0.0",
+  "description": "Local dashboard for Copilot CLI session usage",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "npm run build && node dist/main.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Doblado3/Copilot-CLI-session-analytics.git"
+  },
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Doblado3/Copilot-CLI-session-analytics/issues"
+  },
+  "homepage": "https://github.com/Doblado3/Copilot-CLI-session-analytics#readme",
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  }
+}
