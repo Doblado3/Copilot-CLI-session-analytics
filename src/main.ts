@@ -47,7 +47,7 @@ const refreshNames = async (): Promise<void> => {
     console.error(`Session names unavailable: ${(error as Error).message}`);
   }
 };
-void refreshNames();
+await refreshNames();
 const namesTimer = setInterval(() => void refreshNames(), NAMES_POLL_MS);
 
 const server = createApiServer({ storage, now: deps.now, uiDir: new URL("../ui/", import.meta.url) });

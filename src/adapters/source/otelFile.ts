@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { parseSessionId, type Observation } from "../../domain/accounting.js";
+import { parseSessionId } from "../../domain/accounting.js";
 
 import type { ParsedLine } from "../../application/source.js";
 
