@@ -107,6 +107,19 @@ Windows OTel file-export tests observed these signal names:
 
 The short test did not invoke tools or edit files. Absence of tool or edited-line observations in this fixture is not evidence that the CLI lacks those fields.
 
+## Follow-up for issue 6: span structure on Windows (CLI 1.0.127)
+
+[#6](https://github.com/Doblado3/Copilot-CLI-session-analytics/issues/6) ran one more controlled, non-sensitive `copilot -p` call with the file exporter and `--usage-output-file`. Only structure, numeric values for reconciliation and the session identifier match were inspected; the files were deleted afterwards and no values are retained. It refines the matrix above, which listed no `chat` span name or per-call AIU:
+
+- The file contains one JSON object per line with `type` of `span` or `metric`. Span objects have `traceId`, `spanId`, optional `parentSpanId`, `name`, `kind`, `startTime`, `endTime` (each a `[seconds, nanoseconds]` pair), `attributes`, `status`, `events`, `resource` and `instrumentationScope`. Metric objects have `name`, `unit` and `dataPoints` (`value`, `startTime`, `endTime`, `attributes`).
+- `chat <model>` spans exist, with a `parentSpanId`, and carry `gen_ai.conversation.id`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `github.copilot.nano_aiu`, `github.copilot.cost`, `gen_ai.response.id` and the request and response model names. `gen_ai.usage.cache_write.input_tokens` was present; `gen_ai.usage.cache_read.input_tokens` and the reasoning attribute were absent, so they are unknown, not zero.
+- The root `invoke_agent` span has `gen_ai.agent.invocation.root = true`, no parent and its own `github.copilot.nano_aiu`. In this single-call run its input, output and nano AIU equalled the one `chat` span, and its nano AIU equalled the usage file's `totalNanoAiu` (`aiCreditsStatus` was `complete`). That is one observation, not proof for multi-call, subagent or resumed work.
+- Only the `chat` and `invoke_agent` spans carried the session's identifier. The `session.*` startup timing spans carried a different `gen_ai.conversation.id` and no usage.
+- Metric points have no session identifier, so metrics cannot be attributed to a session.
+- Spans also carry `enduser.pseudo.id`, repository, organization, branch and commit attributes. The tracker allowlist must not persist them.
+- The usage file's `tokenDetails.input` excluded cache-written tokens, while span input tokens included them. Do not compare the two without the rule that input includes cache traffic.
+- No end-of-session record was observed. A session's completion is not established by these spans.
+
 ## Accounting notes
 
 - Input includes reported cache-related traffic; cache-read and cache-write values are subsets and must not be added again.

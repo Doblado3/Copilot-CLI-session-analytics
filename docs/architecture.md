@@ -41,7 +41,7 @@ Keep dependency direction inward: domain rules know neither adapters nor infrast
 
 ## Verification for issue 6
 
-The first slice should exercise one supported source through validation, accounting, SQLite and the local API to a minimal page, with the collector continuing when the page is closed. Show the metric's source and completeness; keep it partial or unknown when the accounting validation gates are not met.
+The first slice should exercise one supported source through validation, accounting, SQLite and the local API to a minimal page, with the collector continuing when the page is closed. Expose the metric's source and completeness through the API and show completeness on the page (the source label stays in the API response and the research notes; gaps are documented in the project docs, not listed on the page); keep it partial or unknown when the accounting validation gates are not met.
 
 Cover domain behavior with focused scenarios for overlap and replay, missing versus zero, and attribution or time boundaries relevant to the slice. Exercise the source adapter with synthetic input, persistence and recovery with a temporary real SQLite database, and the API's origin and submission protections. Run a controlled Windows session only with the source and privacy behavior validated; do not treat synthetic fixtures as proof of live capture.
 
