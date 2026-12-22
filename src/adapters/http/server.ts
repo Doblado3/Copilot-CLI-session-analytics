@@ -44,8 +44,26 @@ function isSameOrigin(req: IncomingMessage): boolean {
   return req.headers.origin === `http://${req.headers.host}`;
 }
 
+function decodeSegment(segment: string): string | undefined {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return undefined;
+  }
+}
+
 export function createApiServer(deps: HttpDeps): Server {
   const server = createServer((req, res) => {
+    try {
+      handle(req, res);
+    } catch {
+      // Never let a request take the collector down, and never echo error details.
+      if (!res.headersSent) sendJson(res, 500, { error: "internal_error" });
+      else res.end();
+    }
+  });
+
+  function handle(req: IncomingMessage, res: ServerResponse): void {
     const port = (server.address() as AddressInfo | null)?.port ?? -1;
     if (!isAllowedHost(req, port)) return sendJson(res, 403, { error: "forbidden_host" });
 
@@ -59,7 +77,8 @@ export function createApiServer(deps: HttpDeps): Server {
       if (path === "/api/sessions") return sendJson(res, 200, listSessions(deps.storage));
       const one = /^\/api\/sessions\/([^/]+)$/.exec(path);
       if (one) {
-        const session = getSession(deps.storage, decodeURIComponent(one[1]!));
+        const id = decodeSegment(one[1]!);
+        const session = id === undefined ? undefined : getSession(deps.storage, id);
         return session ? sendJson(res, 200, session) : sendJson(res, 404, { error: "not_found" });
       }
       return sendJson(res, 404, { error: "not_found" });
@@ -73,13 +92,15 @@ export function createApiServer(deps: HttpDeps): Server {
       }
       // The body carries nothing we use; do not buffer it.
       req.resume();
-      const id = decodeURIComponent(confirm[1]!);
-      if (!confirmSessionEnded(deps.storage, id, deps.now())) return sendJson(res, 404, { error: "not_found" });
+      const id = decodeSegment(confirm[1]!);
+      if (id === undefined || !confirmSessionEnded(deps.storage, id, deps.now())) {
+        return sendJson(res, 404, { error: "not_found" });
+      }
       return sendJson(res, 200, getSession(deps.storage, id));
     }
 
     return sendJson(res, 405, { error: "method_not_allowed" });
-  });
+  }
   return server;
 }
 

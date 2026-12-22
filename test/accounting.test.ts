@@ -81,6 +81,13 @@ describe("session summary", () => {
     expect(s.gaps).toContain("credits_overflow");
   });
 
+  it("flags token overflow instead of silently dropping the total", () => {
+    const big = Number.MAX_SAFE_INTEGER;
+    const s = summarizeSession(sid, [chat({ inputTokens: big }), chat({ key: "t:c2", inputTokens: 2 })], 0, null)!;
+    expect(s.inputTokens).toEqual({ status: "unknown" });
+    expect(s.gaps).toContain("tokens_overflow");
+  });
+
   it("returns nothing for a session without observations", () => {
     expect(summarizeSession(sid, [], 0, null)).toBeUndefined();
   });

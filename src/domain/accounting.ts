@@ -73,6 +73,7 @@ export type GapCode =
   | "activity_after_confirmation"
   | "conflicting_duplicates"
   | "credits_overflow"
+  | "tokens_overflow"
   | "credits_root_vs_calls_mismatch";
 
 export interface SessionSummary {
@@ -91,12 +92,15 @@ export interface SessionSummary {
   readonly gaps: readonly GapCode[];
 }
 
-function sumNumbers(values: readonly (number | null)[]): Measure<number> {
+function sumNumbers(values: readonly (number | null)[]): { measure: Measure<number>; overflow: boolean } {
   const reported = values.filter((v): v is number => v !== null);
-  if (reported.length === 0) return { status: "unknown" };
+  if (reported.length === 0) return { measure: { status: "unknown" }, overflow: false };
   const value = reported.reduce((a, b) => a + b, 0);
-  if (!Number.isSafeInteger(value)) return { status: "unknown" };
-  return { status: "partial", value, reported: reported.length, missing: values.length - reported.length };
+  if (!Number.isSafeInteger(value)) return { measure: { status: "unknown" }, overflow: true };
+  return {
+    measure: { status: "partial", value, reported: reported.length, missing: values.length - reported.length },
+    overflow: false,
+  };
 }
 
 function sumNanoAiu(values: readonly (bigint | null)[]): { measure: Measure<bigint>; overflow: boolean } {
@@ -137,6 +141,11 @@ export function summarizeSession(
   else if (lastActivityUtc > endConfirmedAtUtc) gaps.push("activity_after_confirmation");
   if (quarantined > 0) gaps.push("conflicting_duplicates");
   if (credits.overflow) gaps.push("credits_overflow");
+  const input = sumNumbers(calls.map((c) => c.inputTokens));
+  const output = sumNumbers(calls.map((c) => c.outputTokens));
+  const cacheRead = sumNumbers(calls.map((c) => c.cacheReadTokens));
+  const cacheWrite = sumNumbers(calls.map((c) => c.cacheWriteTokens));
+  if (input.overflow || output.overflow || cacheRead.overflow || cacheWrite.overflow) gaps.push("tokens_overflow");
 
   const callCredits = sumNanoAiu(calls.map((c) => c.nanoAiu)).measure;
   if (
@@ -152,10 +161,10 @@ export function summarizeSession(
     sessionId,
     modelCalls: calls.length,
     rootInteractions: roots.length,
-    inputTokens: sumNumbers(calls.map((c) => c.inputTokens)),
-    outputTokens: sumNumbers(calls.map((c) => c.outputTokens)),
-    cacheReadTokens: sumNumbers(calls.map((c) => c.cacheReadTokens)),
-    cacheWriteTokens: sumNumbers(calls.map((c) => c.cacheWriteTokens)),
+    inputTokens: input.measure,
+    outputTokens: output.measure,
+    cacheReadTokens: cacheRead.measure,
+    cacheWriteTokens: cacheWrite.measure,
     nanoAiu: credits.measure,
     firstActivityUtc,
     lastActivityUtc,

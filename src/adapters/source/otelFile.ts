@@ -3,7 +3,9 @@ import { parseSessionId, type Observation } from "../../domain/accounting.js";
 
 import type { ParsedLine } from "../../application/source.js";
 
-const HrTime = z.tuple([z.number().int().nonnegative(), z.number().int().min(0).max(999_999_999)]);
+// Capped at 9999-12-31T23:59:59Z so every accepted time converts to a valid ISO date.
+const MAX_EPOCH_SECONDS = 253_402_300_799;
+const HrTime = z.tuple([z.number().int().nonnegative().max(MAX_EPOCH_SECONDS), z.number().int().min(0).max(999_999_999)]);
 
 // Unknown keys are stripped, so only the fields below can leave this adapter.
 const SpanLine = z.object({
@@ -22,10 +24,23 @@ function toUtc([seconds, nanos]: z.infer<typeof HrTime>): string {
   return new Date(seconds * 1000 + Math.floor(nanos / 1_000_000)).toISOString();
 }
 
-function optionalCount(attrs: Record<string, unknown>, key: string): number | null | "invalid" {
-  if (!(key in attrs)) return null;
-  const parsed = Count.safeParse(attrs[key]);
-  return parsed.success ? parsed.data : "invalid";
+/** Absent counters are unknown (null); present but malformed counters reject the whole read. */
+function readCounts<K extends string>(
+  attrs: Record<string, unknown>,
+  keys: Record<K, string>,
+): Record<K, number | null> | undefined {
+  const out = {} as Record<K, number | null>;
+  for (const name of Object.keys(keys) as K[]) {
+    const key = keys[name];
+    if (!(key in attrs)) {
+      out[name] = null;
+      continue;
+    }
+    const parsed = Count.safeParse(attrs[key]);
+    if (!parsed.success) return undefined;
+    out[name] = parsed.data;
+  }
+  return out;
 }
 
 export function parseOtelLine(line: string): ParsedLine {
@@ -49,14 +64,14 @@ export function parseOtelLine(line: string): ParsedLine {
   const sessionId = parseSessionId(attrs["gen_ai.conversation.id"]);
   if (sessionId === undefined) return { outcome: "rejected", reason: "missing_session_id" };
 
-  const input = optionalCount(attrs, "gen_ai.usage.input_tokens");
-  const output = optionalCount(attrs, "gen_ai.usage.output_tokens");
-  const cacheRead = optionalCount(attrs, "gen_ai.usage.cache_read.input_tokens");
-  const cacheWrite = optionalCount(attrs, "gen_ai.usage.cache_write.input_tokens");
-  const nano = optionalCount(attrs, "github.copilot.nano_aiu");
-  if ([input, output, cacheRead, cacheWrite, nano].includes("invalid")) {
-    return { outcome: "rejected", reason: "invalid_usage_value" };
-  }
+  const counts = readCounts(attrs, {
+    input: "gen_ai.usage.input_tokens",
+    output: "gen_ai.usage.output_tokens",
+    cacheRead: "gen_ai.usage.cache_read.input_tokens",
+    cacheWrite: "gen_ai.usage.cache_write.input_tokens",
+    nano: "github.copilot.nano_aiu",
+  });
+  if (counts === undefined) return { outcome: "rejected", reason: "invalid_usage_value" };
 
   const startUtc = toUtc(span.data.startTime);
   const endUtc = toUtc(span.data.endTime);
@@ -67,9 +82,9 @@ export function parseOtelLine(line: string): ParsedLine {
     sessionId,
     startUtc,
     endUtc,
-    inputTokens: input as number | null,
-    outputTokens: output as number | null,
-    nanoAiu: nano === null ? null : BigInt(nano as number),
+    inputTokens: counts.input,
+    outputTokens: counts.output,
+    nanoAiu: counts.nano === null ? null : BigInt(counts.nano),
   };
 
   if (isRoot) return { outcome: "observation", observation: { kind: "root", ...base } };
@@ -84,8 +99,8 @@ export function parseOtelLine(line: string): ParsedLine {
       kind: "chat",
       ...base,
       model,
-      cacheReadTokens: cacheRead as number | null,
-      cacheWriteTokens: cacheWrite as number | null,
+      cacheReadTokens: counts.cacheRead,
+      cacheWriteTokens: counts.cacheWrite,
     },
   };
 }

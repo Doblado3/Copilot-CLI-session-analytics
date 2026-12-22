@@ -51,27 +51,50 @@ const MIGRATIONS: readonly string[] = [
 
 type Row = Record<string, string | number | bigint | null | Uint8Array>;
 
+function text(r: Row, k: string): string {
+  const v = r[k];
+  if (typeof v !== "string") throw new Error(`Corrupt stored value: ${k}`);
+  return v;
+}
+
+function textOrNull(r: Row, k: string): string | null {
+  return r[k] === null ? null : text(r, k);
+}
+
+function count(r: Row, k: string): number {
+  const v = r[k];
+  if (typeof v !== "number" || !Number.isSafeInteger(v)) throw new Error(`Corrupt stored value: ${k}`);
+  return v;
+}
+
+function countOrNull(r: Row, k: string): number | null {
+  return r[k] === null ? null : count(r, k);
+}
+
 function toObservation(r: Row): Observation {
   const sessionId = parseSessionId(r["session_id"]);
   if (sessionId === undefined) throw new Error("Corrupt stored session id");
+  const nano = r["nano_aiu"];
+  if (nano !== null && typeof nano !== "bigint") throw new Error("Corrupt stored value: nano_aiu");
   const base = {
-    key: r["key"] as string,
+    key: text(r, "key"),
     sessionId,
-    startUtc: r["start_utc"] as string,
-    endUtc: r["end_utc"] as string,
-    inputTokens: r["input_tokens"] as number | null,
-    outputTokens: r["output_tokens"] as number | null,
-    nanoAiu: r["nano_aiu"] === null ? null : BigInt(r["nano_aiu"] as number | bigint),
+    startUtc: text(r, "start_utc"),
+    endUtc: text(r, "end_utc"),
+    inputTokens: countOrNull(r, "input_tokens"),
+    outputTokens: countOrNull(r, "output_tokens"),
+    nanoAiu: nano,
   };
-  return r["kind"] === "root"
-    ? { kind: "root", ...base }
-    : {
-        kind: "chat",
-        ...base,
-        model: r["model"] as string | null,
-        cacheReadTokens: r["cache_read_tokens"] as number | null,
-        cacheWriteTokens: r["cache_write_tokens"] as number | null,
-      };
+  const kind = r["kind"];
+  if (kind === "root") return { kind, ...base };
+  if (kind !== "chat") throw new Error("Corrupt stored value: kind");
+  return {
+    kind,
+    ...base,
+    model: textOrNull(r, "model"),
+    cacheReadTokens: countOrNull(r, "cache_read_tokens"),
+    cacheWriteTokens: countOrNull(r, "cache_write_tokens"),
+  };
 }
 
 export function openSqliteStorage(path: string): Storage & { close(): void } {
@@ -107,7 +130,8 @@ export function openSqliteStorage(path: string): Storage & { close(): void } {
     },
 
     fingerprintOf(key) {
-      return rows("SELECT fingerprint FROM observations WHERE key = ?", key)[0]?.["fingerprint"] as string | undefined;
+      const r = rows("SELECT fingerprint FROM observations WHERE key = ?", key)[0];
+      return r && text(r, "fingerprint");
     },
 
     insertObservation(o, fingerprint) {
@@ -145,7 +169,7 @@ export function openSqliteStorage(path: string): Storage & { close(): void } {
 
     checkpoint(source): Checkpoint | undefined {
       const r = rows("SELECT offset, size FROM checkpoints WHERE source = ?", source)[0];
-      return r && { offset: num(r["offset"]) as number, size: num(r["size"]) as number };
+      return r && { offset: count(r, "offset"), size: count(r, "size") };
     },
 
     saveCheckpoint(source, c, updatedUtc) {
@@ -158,11 +182,11 @@ export function openSqliteStorage(path: string): Storage & { close(): void } {
     ingestStatus(): IngestStatus {
       const r = rows("SELECT * FROM ingest_status WHERE id = 1")[0]!;
       return {
-        lastAttemptUtc: r["last_attempt_utc"] as string | null,
-        lastSuccessUtc: r["last_success_utc"] as string | null,
-        lastError: r["last_error"] as string | null,
-        rejectedLines: num(r["rejected_lines"]) as number,
-        truncations: num(r["truncations"]) as number,
+        lastAttemptUtc: textOrNull(r, "last_attempt_utc"),
+        lastSuccessUtc: textOrNull(r, "last_success_utc"),
+        lastError: textOrNull(r, "last_error"),
+        rejectedLines: count(r, "rejected_lines"),
+        truncations: count(r, "truncations"),
       };
     },
 
@@ -174,9 +198,11 @@ export function openSqliteStorage(path: string): Storage & { close(): void } {
     },
 
     sessionIdsByRecentActivity(): SessionId[] {
-      return rows("SELECT session_id FROM observations GROUP BY session_id ORDER BY MAX(end_utc) DESC").map(
-        (r) => r["session_id"] as SessionId,
-      );
+      return rows("SELECT session_id FROM observations GROUP BY session_id ORDER BY MAX(end_utc) DESC").map((r) => {
+        const id = parseSessionId(r["session_id"]);
+        if (id === undefined) throw new Error("Corrupt stored session id");
+        return id;
+      });
     },
 
     observations(sessionId) {
@@ -186,9 +212,8 @@ export function openSqliteStorage(path: string): Storage & { close(): void } {
     },
 
     endConfirmation(sessionId) {
-      return (rows("SELECT confirmed_utc FROM end_confirmations WHERE session_id = ?", sessionId)[0]?.[
-        "confirmed_utc"
-      ] ?? null) as string | null;
+      const r = rows("SELECT confirmed_utc FROM end_confirmations WHERE session_id = ?", sessionId)[0];
+      return r ? text(r, "confirmed_utc") : null;
     },
 
     confirmEnd(sessionId, confirmedUtc) {
@@ -205,7 +230,8 @@ export function openSqliteStorage(path: string): Storage & { close(): void } {
     },
 
     sessionName(sessionId) {
-      return (rows("SELECT name FROM session_names WHERE session_id = ?", sessionId)[0]?.["name"] ?? null) as string | null;
+      const r = rows("SELECT name FROM session_names WHERE session_id = ?", sessionId)[0];
+      return r ? text(r, "name") : null;
     },
 
     close: () => db.close(),

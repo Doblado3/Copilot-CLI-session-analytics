@@ -60,6 +60,11 @@ describe("loopback API", () => {
     expect(status).toBe(403);
   });
 
+  it("answers a malformed session path with 404 and stays up", async () => {
+    expect((await fetch(`${base}/api/sessions/%zz`)).status).toBe(404);
+    expect((await fetch(`${base}/api/health`)).status).toBe(200);
+  });
+
   it("protects the end confirmation from cross-origin and non-JSON submissions", async () => {
     const json = { "Content-Type": "application/json" };
     expect((await post({ ...json, Origin: "http://evil.example" })).status).toBe(403);

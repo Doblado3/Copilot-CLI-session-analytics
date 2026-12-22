@@ -52,5 +52,6 @@ describe("OTel file adapter", () => {
     expect(mutate((o) => delete o.attributes["gen_ai.conversation.id"])).toMatchObject({ reason: "missing_session_id" });
     expect(mutate((o) => (o.endTime = [1, 0]))).toMatchObject({ reason: "end_before_start" });
     expect(mutate((o) => (o.startTime = "x"))).toMatchObject({ reason: "invalid_span_shape" });
+    expect(mutate((o) => (o.endTime = [253_402_300_800, 0]))).toMatchObject({ reason: "invalid_span_shape" });
   });
 });
