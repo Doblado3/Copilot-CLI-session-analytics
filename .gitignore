@@ -41,3 +41,6 @@ build/
 # Copilot CLI automation files
 .copilot-personal-gh
 start-copilot-analytics.ps1
+# Local AI workflow (maintained in Doblado3/pablo-ai-engineering)
+.github/skills/
+AGENTS.md
