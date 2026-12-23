@@ -1,31 +1,33 @@
-<!--
-Título: descripción breve del cambio (#AIDA-XXXX)
-Rama base: main
--->
+<!-- Title: type(scope): subject. Name a real symbol when one carries the change. -->
+<!-- One-minute briefing: under 40 lines, small and logically related changes. Drop empty sections. Use GLOSSARY.md terms. -->
 
-Tamaño: indica cuántos ficheros y qué partes toca el PR, y el orden de lectura recomendado para revisarlo.
+## Summary
 
-## Resumen
+<!-- Why, then the smallest visual that shows the key point: pseudocode, call tree, file tree, Mermaid, or a diff-sketch. -->
 
-Qué cambia y por qué. Si hay una decisión de diseño relevante, explícala aquí.
+**Related issue or spec:** <!-- link -->
 
-Fuera de alcance a propósito: qué se ha dejado sin hacer y por qué.
+**Out of scope:** <!-- what was left out; link the follow-up PR or issue -->
 
-## Evidencia
+## Evidence
 
-- **Antes:** comportamiento o estado previo.
-- **Después:** comportamiento o estado actual.
-- **Validación:** comandos ejecutados y resultado (tests, tipos, build, lint). Indica lo que no has podido comprobar.
-- **Cómo probarlo:** ruta o pantalla, acción y resultado esperado.
+- **Before:** <!-- failing test, output, or screenshot -->
+  **After:** <!-- passing test, output, or screenshot -->
+- **Validation:** <!-- exact commands and results; note anything not verified -->
+- **How to test:** <!-- steps and expected results, including Windows checks when relevant -->
 
-## Riesgo de merge
+## Merge Danger
 
-**Puerta:** de un solo sentido (difícil de revertir) o de doble sentido (se revierte sin coste).
+**Door:** <!-- one-way or two-way. Migrations, data loss and deletions are one-way -->
 
-**Radio de impacto:** bajo, medio o alto, y qué se ve afectado si algo falla.
+**Blast Radius:** <!-- one word: low, medium or high; then what breaks if it goes wrong -->
 
-## Notas para revisión
+**Project impact:** <!-- privacy, retention, accounting, existing installations; otherwise "n/a" -->
 
-- Ficheros generados o mecánicos que se pueden saltar (código generado, traducciones, lockfiles...).
-- Cambios necesarios en otros repositorios (por ejemplo `aida-core`).
-- Deuda o seguimiento pendiente.
+## Tradeoffs
+
+<!-- Only rejected alternatives a reviewer would otherwise ask about. -->
+
+## Review notes
+
+<!-- Review order for the files, mechanical files to skip, known debt. -->
