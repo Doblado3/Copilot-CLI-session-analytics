@@ -118,7 +118,7 @@ function sumNanoAiu(values: readonly (bigint | null)[]): { measure: Measure<bigi
  * Totals are always partial or unknown: loss-free coverage, session identity
  * across resume and completion are not validated, so none may be asserted.
  * Input and output already include reported cache and reasoning traffic and
- * are summed from distinct model calls only; credits come from root spans only.
+ * are summed from distinct model calls only
  */
 export function summarizeSession(
   sessionId: SessionId,

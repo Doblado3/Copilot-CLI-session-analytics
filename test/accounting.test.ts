@@ -40,6 +40,12 @@ const root = (over: Partial<RootInteraction> = {}): RootInteraction => ({
 });
 
 describe("session summary", () => {
+  it("keeps nanoAiu unknown and skips mismatch when root nanoAiu is null", () => {
+    const s = summarizeSession(sid, [root({nanoAiu: null}), chat({nanoAiu: 1000n})], 0, null)!;
+    expect(s.nanoAiu).toEqual({ status: "unknown"});
+    expect(s.gaps).not.toContain("credits_root_vs_calls_mismatch");
+  });
+
   it("counts credits from the root once, not root plus child", () => {
     const s = summarizeSession(sid, [chat(), root()], 0, null)!;
     expect(s.nanoAiu).toMatchObject({ status: "partial", value: 1000n, reported: 1 });
