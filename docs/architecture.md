@@ -39,12 +39,6 @@ Keep dependency direction inward: domain rules know neither adapters nor infrast
 - Keep prompts, responses, code, credentials, raw tool arguments and raw telemetry payloads out of tracker-managed persistence and logs, including queues and exports. If a capture path cannot meet that constraint or coexist with existing settings and managed policy, expose the gap rather than silently changing configuration.
 - Bind the API to loopback and protect it from unintended browser origins and untrusted submissions. Restrict local files to the current user where supported.
 
-## Verification for issue 6
-
-The first slice should exercise one supported source through validation, accounting, SQLite and the local API to a minimal page, with the collector continuing when the page is closed. Expose the metric's source and completeness through the API and show completeness on the page (the source label stays in the API response and the research notes; gaps are documented in the project docs, not listed on the page); keep it partial or unknown when the accounting validation gates are not met.
-
-Cover domain behavior with focused scenarios for overlap and replay, missing versus zero, and attribution or time boundaries relevant to the slice. Exercise the source adapter with synthetic input, persistence and recovery with a temporary real SQLite database, and the API's origin and submission protections. Run a controlled Windows session only with the source and privacy behavior validated; do not treat synthetic fixtures as proof of live capture.
-
 ## Deferred choices
 
 The runtime, package manager, UI framework, charting library, telemetry transport and packaging approach are not selected here. Do not install dependencies or introduce a framework merely to enforce the architecture; choose the smallest options needed when implementation reaches them. Windows is the first release; macOS requires separate capture, configuration, packaging and validation work before support is enabled.
